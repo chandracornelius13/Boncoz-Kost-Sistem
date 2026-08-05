@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// --- ENUMS (Pilihan Statis) ---
+enum Role {
+  PENGHUNI
+  PENJAGA
+  PEMILIK
+}
+
+enum RoomStatus {
+  TERSEDIA
+  DISEWA
+  PERBAIKAN
+}
+
+enum LeaseStatus {
+  AKTIF
+  SELESAI
+  DIBATALKAN
+}
+
+enum PaymentStatus {
+  PENDING
+  LUNAS
+  GAGAL
+}
+
+enum ComplaintStatus {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+}
+
+// --- MODEL TABEL ---
+
+model User {
+  id                  String    @id @default(uuid())
+  nama                String
+  email               String    @unique
+  password            String
+  no_hp               String?
+  role                Role      @default(PENGHUNI)
+  
+  // --- DATA PRIBADI (Digunakan Penghuni & Penjaga) ---
+  jenis_kelamin       String?
+  tanggal_lahir       String?   // Disimpan sebagai String dulu agar mudah menerima input dari form
+  pekerjaan           String?
+  asal_kota           String?
+  alamat_asal         String?
+  kontak_darurat_nama String?
+  kontak_darurat_hp   String?
+
+  // --- DATA KHUSUS PENJAGA KOST ---
+  pengalaman_kerja    String?
+  jadwal_kerja        String?
+  catatan_pendaftaran String?
+  kode_referral       String?
+  area_pilihan_id     String?   // Menyimpan ID area gedung yang dipilih saat daftar
+
+  // --- DATA KHUSUS PENGHUNI ---
+  kamar_pilihan_id    String?   // Menyimpan ID kamar yang ingin disewa saat daftar
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // --- RELASI ---
+  leases              Lease[]
+  complaints          Complaint[]
+  properti            Properti? // Relasi 1-to-1: Satu pemilik punya satu data properti utama
+}
+
+// --- TABEL BARU: DATA PROPERTI (Khusus Role Pemilik) ---
+model Properti {
+  id                  String   @id @default(uuid())
+  
+  // Relasi ke User (Pemilik)
+  pemilikId           String   @unique
+  pemilik             User     @relation(fields: [pemilikId], references: [id])
+  
+  // Data Properti dari Form Langkah 3 & 4
+  nama_properti       String
+  jumlah_kamar        Int?
+  npwp                String?
+  alamat_properti     String?
+  tipe_kamar          String?
+  harga_sewa_mulai    String?
+  nomor_rekening      String?
+  nama_pemilik_rek    String?
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Room {
+  id          String      @id @default(uuid())
+  nomor_kamar String      @unique
+  tipe        String
+  harga       Int
+  status      RoomStatus  @default(TERSEDIA)
+  fasilitas   String?     @db.Text
+  foto_url    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relasi
+  leases      Lease[]
+  complaints  Complaint[]
+}
+
+model Lease {
+  id              String      @id @default(uuid())
+  userId          String
+  roomId          String
+  tanggal_mulai   DateTime
+  tanggal_selesai DateTime
+  status          LeaseStatus @default(AKTIF)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  // Relasi
+  user            User        @relation(fields: [userId], references: [id])
+  room            Room        @relation(fields: [roomId], references: [id])
+  payments        Payment[]
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  leaseId        String
+  jumlah_bayar   Int
+  tanggal_bayar  DateTime      @default(now())
+  metode_bayar   String?
+  bukti_transfer String?
+  status         PaymentStatus @default(PENDING)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relasi
+  lease          Lease         @relation(fields: [leaseId], references: [id])
+}
+
+model Complaint {
+  id            String          @id @default(uuid())
+  userId        String
+  roomId        String
+  judul         String
+  deskripsi     String          @db.Text
+  status        ComplaintStatus @default(MENUNGGU)
+  tanggal_lapor DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  // Relasi
+  user          User            @relation(fields: [userId], references: [id])
+  room          Room            @relation(fields: [roomId], references: [id])
+}

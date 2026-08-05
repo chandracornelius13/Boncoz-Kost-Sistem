@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* INI CARA TAILWIND V4 MENGGANTI FONT BAWAAN */
+@theme {
+  --font-sans: "Gilroy", ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* DEKLARASI FILE FONT LOKAL */
+@font-face {
+  font-family: 'Gilroy';
+  src: url('/fonts/Gilroy-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@font-face {
+  font-family: 'Gilroy';
+  src: url('/fonts/Gilroy-ExtraBold.otf') format('opentype');
+  font-weight: 800;
+  font-style: normal;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Memperbaiki warna teks dan background saat Auto-Fill form */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+    /* Memaksa background tetap terang (menyamakan dengan bg-slate-50) */
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    
+    /* Memaksa teks kembali menjadi gelap (menyamakan dengan text-slate-900) */
+    -webkit-text-fill-color: #0f172a !important;
+    
+    /* Mencegah transisi warna bawaan Chrome */
+    transition: background-color 5000s ease-in-out 0s;
 }
